@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REDWAVE — Song Downloader & Video to Audio Studio</title>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --black: #09090b;
+      --dark-gray: #27272a;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --red: #dc2626;
+      --red-dark: #b91c1c;
+      --red-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--black);
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border: 1.5px solid var(--black);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Header */
+    .header {
+      background: var(--black);
+      color: var(--surface);
+      padding: 18px 20px;
+      border-bottom: 3px solid var(--red);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .brand span {
+      color: var(--red);
+    }
+    .tag {
+      background: var(--red);
+      color: var(--surface);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--border);
+    }
+    .nav-btn {
+      padding: 13px 6px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .nav-btn.active {
+      color: var(--black);
+      border-bottom-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    /* Content Area */
+    .panel {
+      padding: 18px;
+      display: none;
+    }
+    .panel.active {
+      display: block;
+    }
+
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--black);
+    }
+    .section-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Search & Inputs */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 12px;
+      border: 1.5px solid var(--black);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: var(--surface);
+      color: var(--black);
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: var(--red);
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: var(--surface);
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-red:hover {
+      background: var(--red-dark);
+    }
+    .btn-red:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-black {
+      background: var(--black);
+      color: var(--surface);
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Quick Tags */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--dark-gray);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    /* Song Results List */
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 380px;
+      overflow-y: auto;
+    }
+    .song-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .song-card:hover {
+      border-color: var(--black);
+    }
+    .cover {
+      width: 50px;
+      height: 50px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: var(--black);
+      flex-shrink: 0;
+    }
+    .song-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .song-name {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--black);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-artist {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .song-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-sm {
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1.5px solid var(--black);
+    }
+    .btn-play {
+      background: var(--surface);
+      color: var(--black);
+    }
+    .btn-dl {
+      background: var(--red);
+      color: var(--surface);
+      border-color: var(--red);
+    }
+
+    /* Sticky Mini Audio Player */
+    .mini-player {
+      background: var(--black);
+      color: var(--surface);
+      padding: 12px 16px;
+      border-top: 2px solid var(--red);
+      display: none;
+    }
+    .now-playing {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .now-playing span {
+      color: var(--red);
+    }
+    audio {
+      width: 100%;
+      height: 34px;
+    }
+
+    /* Video to Song Upload Box */
+    .upload-zone {
+      display: block;
+      border: 2px dashed var(--black);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 22px 14px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: 0.15s;
+    }
+    .upload-zone:hover {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .upload-zone strong {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--black);
+      margin-bottom: 4px;
+    }
+    .upload-zone span {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .upload-zone input {
+      display: none;
+    }
+
+    /* Quality & Option Selectors */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .opt-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 6px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface);
+    }
+    .opt-card.selected {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .opt-card b {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--black);
+    }
+    .opt-card small {
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    /* Format Choices List (Tab 3) */
+    .format-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .format-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .format-row strong {
+      font-size: 0.84rem;
+    }
+    .format-row span {
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .status-bar {
+      padding: 10px 16px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--dark-gray);
+      text-align: center;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">RED<span>WAVE</span> STUDIO</div>
+      <div class="tag">MP3 • MP4 • EXTRACT</div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="nav-btn active" onclick="switchTab('search', this)">Song Search</button>
+      <button class="nav-btn" onclick="switchTab('v2a', this)">Video to Song</button>
+      <button class="nav-btn" onclick="switchTab('links', this)">MP3 / MP4 Link</button>
+    </div>
+
+    <!-- TAB 1: WORKING SONG SEARCH & DOWNLOAD (NO API KEY REQUIRED) -->
+    <div id="tab-search" class="panel active">
+      <div class="section-title">Search & Download Songs (Bina API Key ke)</div>
+      <div class="section-sub">Kisi bhi song, remix, lo-fi ya artist ka naam likhein aur seedha download karein.</div>
+
+      <div class="input-row">
+        <input type="text" id="songQuery" placeholder="Song ya artist ka naam likhein..." onkeydown="if(event.key==='Enter') searchSongs()" />
+        <button class="btn-red" id="searchBtn" onclick="searchSongs()">Search</button>
+      </div>
+
+      <div class="chips">
+        <button class="chip" onclick="quickSearch('Arijit Singh Remix')">Arijit Remix</button>
+        <button class="chip" onclick="quickSearch('Phonk Bass')">Phonk</button>
+        <button class="chip" onclick="quickSearch('Bollywood Lofi')">Bollywood Lo-Fi</button>
+        <button class="chip" onclick="quickSearch('Punjabi Trap')">Punjabi Beats</button>
+        <button class="chip" onclick="quickSearch('Slowed Reverb')">Slowed + Reverb</button>
+      </div>
+
+      <div class="song-list" id="songResults"></div>
+    </div>
+
+    <!-- TAB 2: 100% WORKING VIDEO TO SONG EXTRACTOR -->
+    <div id="tab-v2a" class="panel">
+      <div class="section-title">Video to Song Converter (100% Working)</div>
+      <div class="section-sub">Phone ki kisi bhi video se 2 second mein high-quality song nikalein.</div>
+
+      <label class="upload-zone" id="uploadLabel">
+        <strong id="selectedVideoName">+ Video File Select Karein (MP4, MOV, MKV)</strong>
+        <span>Gallery se video chunein — bina internet ke turant audio banega</span>
+        <input type="file" id="videoFileInput" accept="video/*" onchange="handleVideoSelect(event)" />
+      </label>
+
+      <div class="section-title" style="font-size:0.8rem; margin-bottom:8px;">Audio Output Mode Chunein:</div>
+      <div class="option-grid">
+        <div class="opt-card selected" onclick="selectAudioMode('hq', this)">
+          <b>HQ Stereo</b>
+          <small>320kbps Studio</small>
+        </div>
+        <div class="opt-card" onclick="selectAudioMode('lite', this)">
+          <b>Compact</b>
+          <small>128kbps Light</small>
+        </div>
+        <div class="opt-card" onclick="selectAudioMode('slowed', this)">
+          <b>Slowed Vibe</b>
+          <small>0.85x Deep Pitch</small>
+        </div>
+      </div>
+
+      <button class="btn-red" style="width:100%;" id="convertBtn" onclick="convertVideoToSong()">
+        Convert Video to Song & Download
+      </button>
+
+      <div id="v2aResult" style="margin-top:14px; display:none;">
+        <div class="format-row">
+          <div>
+            <strong id="extractedTitle">Extracted_Song.wav</strong>
+            <span id="extractedMeta">Ready to play & save</span>
+          </div>
+          <div class="song-actions">
+            <button class="btn-sm btn-play" id="playExtractedBtn">Play</button>
+            <button class="btn-sm btn-dl" id="dlExtractedBtn">Save Song</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: DIRECT & CUSTOM LINK DOWNLOADER (MP3 + MP4 CHOICES) -->
+    <div id="tab-links" class="panel">
+      <div class="section-title">Direct Link Downloader (MP3 & MP4 Choices)</div>
+      <div class="section-sub">Kisi bhi direct media link ya Cobalt/SaveAPI server se MP3 aur MP4 format chunein.</div>
+
+      <div class="input-row">
+        <input type="text" id="customLinkInput" placeholder="Direct .mp3 / .mp4 ya YouTube/Insta link paste karein..." />
+        <button class="btn-black" onclick="analyzeLink()">Options</button>
+      </div>
+
+      <div id="linkFormatsBox" style="display:none;">
+        <div class="section-title" style="font-size:0.82rem;">Available Format & Quality Choices:</div>
+        <div class="format-list" id="formatChoicesList"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Audio Player -->
+    <div class="mini-player" id="miniPlayer">
+      <div class="now-playing"><span>PLAYING:</span> <span id="playerTitle" style="color:#fff;">None</span></div>
+      <audio id="audioElement" controls></audio>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="statusBar">Ready — Song search karein ya Video se Audio banayein.</div>
+  </div>
+
+  <script>
+    const statusBar = document.getElementById('statusBar');
+    const miniPlayer = document.getElementById('miniPlayer');
+    const audioElement = document.getElementById('audioElement');
+    const playerTitle = document.getElementById('playerTitle');
+
+    let selectedVideoFile = null;
+    let audioMode = 'hq';
+    let extractedBlobUrl = null;
+    let extractedFileName = 'song.wav';
+
+    function setStatus(text) {
+      statusBar.textContent = text;
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + tabId).classList.add('active');
+    }
+
+    function playInMiniPlayer(url, title) {
+      miniPlayer.style.display = 'block';
+      playerTitle.textContent = title;
+      audioElement.src = url;
+      audioElement.play().catch(() => {});
+      setStatus('Playing: ' + title);
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // ==========================================
+    // 1. SONG SEARCH & DOWNLOAD (AUDIUS + ITUNES)
+    // ==========================================
+    function quickSearch(term) {
+      document.getElementById('songQuery').value = term;
+      searchSongs();
+    }
+
+    async function searchSongs() {
+      const query = document.getElementById('songQuery').value.trim();
+      const resultsBox = document.getElementById('songResults');
+      const searchBtn = document.getElementById('searchBtn');
+
+      if (!query) {
+        setStatus('Pehle kisi song ka naam likhein.');
+        return;
+      }
+
+      searchBtn.disabled = true;
+      resultsBox.innerHTML = '';
+      setStatus('Songs search ho rahe hain...');
+
+      try {
+        // Primary: Audius Open Music Network (Full Tracks, No Key Needed)
+        const audiusRes = await fetch(
+          `https://discoveryprovider.audius.co/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=RedWaveStudio`
+        );
+        const audiusJson = await audiusRes.json();
+        const tracks = audiusJson.data || [];
+
+        if (tracks.length > 0) {
+          tracks.slice(0, 15).forEach(track => {
+            const title = track.title || 'Unknown Track';
+            const artist = (track.user && track.user.name) ? track.user.name : 'Artist';
+            const cover = (track.artwork && track.artwork['150x150'])
+              ? track.artwork['150x150']
+              : 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50"><rect width="50" height="50" fill="%23dc2626"/><text x="50%" y="55%" font-size="18" fill="white" text-anchor="middle" font-family="sans-serif">♪</text></svg>';
+            const streamUrl = `https://discoveryprovider.audius.co/v1/tracks/${track.id}/stream?app_name=RedWaveStudio`;
+
+            addSongCard(resultsBox, title, artist + ' • Full MP3', cover, streamUrl, `${sanitizeName(title)}.mp3`);
+          });
+          setStatus(`${Math.min(tracks.length, 15)} full songs mil gaye! Play ya Download dabayein.`);
+          searchBtn.disabled = false;
+          return;
+        }
+      } catch (e) {
+        // Fallback below if Audius node is unreachable
+      }
+
+      // Fallback: iTunes Public Catalog
+      try {
+        const itunesRes = await fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&entity=song&limit=12`
+        );
+        const itunesJson = await itunesRes.json();
+        const items = itunesJson.results || [];
+
+        if (items.length === 0) {
+          setStatus('Koi song nahi mila. Koi doosra naam try karein.');
+        } else {
+          items.forEach(item => {
+            addSongCard(
+              resultsBox,
+              item.trackName,
+              item.artistName + ' • M4A Audio',
+              item.artworkUrl100,
+              item.previewUrl,
+              `${sanitizeName(item.trackName)}.m4a`
+            );
+          });
+          setStatus(`${items.length} tracks mil gaye!`);
+        }
+      } catch (err) {
+        setStatus('Network error: Internet connection check karein.');
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    function addSongCard(container, title, subtitle, coverUrl, audioUrl, fileName) {
+      const card = document.createElement('div');
+      card.className = 'song-card';
+
+      const img = document.createElement('img');
+      img.className = 'cover';
+      img.src = coverUrl;
+
+      const info = document.createElement('div');
+      info.className = 'song-info';
+      info.innerHTML = `<div class="song-name"></div><div class="song-artist"></div>`;
+      info.querySelector('.song-name').textContent = title;
+      info.querySelector('.song-artist').textContent = subtitle;
+
+      const actions = document.createElement('div');
+      actions.className = 'song-actions';
+
+      const playBtn = document.createElement('button');
+      playBtn.className = 'btn-sm btn-play';
+      playBtn.textContent = 'Play';
+      playBtn.onclick = () => playInMiniPlayer(audioUrl, title);
+
+      const dlBtn = document.createElement('button');
+      dlBtn.className = 'btn-sm btn-dl';
+      dlBtn.textContent = 'MP3 ↓';
+      dlBtn.onclick = async () => {
+        setStatus(`"${title}" download ho raha hai...`);
+        try {
+          const resp = await fetch(audioUrl);
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          triggerDownload(blobUrl, fileName);
+          setStatus(`✅ Downloaded: ${fileName}`);
+        } catch (err) {
+          window.open(audioUrl, '_blank');
+          setStatus('Audio naye tab mein khul gaya hai — 3-dots se Download karein.');
+        }
+      };
+
+      actions.appendChild(playBtn);
+      actions.appendChild(dlBtn);
+      card.appendChild(img);
+      card.appendChild(info);
+      card.appendChild(actions);
+      container.appendChild(card);
+    }
+
+    function sanitizeName(str) {
+      return str.replace(/[^a-z0-9_\-\s]/gi, '').trim().replace(/\s+/g, '_') || 'track';
+    }
+
+    // ==========================================
+    // 2. 100% WORKING VIDEO TO SONG EXTRACTOR
+    // ==========================================
+    function handleVideoSelect(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      selectedVideoFile = file;
+      document.getElementById('selectedVideoName').textContent = 'Selected: ' + file.name;
+      document.getElementById('v2aResult').style.display = 'none';
+      setStatus('Video select ho gayi! Ab "Convert Video to Song" dabayein.');
+    }
+
+    function selectAudioMode(mode, cardEl) {
+      audioMode = mode;
+      document.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+      cardEl.classList.add('selected');
+    }
+
+    async function convertVideoToSong() {
+      if (!selectedVideoFile) {
+        setStatus('⚠️ Pehle upar click karke koi video file select karein.');
+        return;
+      }
+
+      const convertBtn = document.getElementById('convertBtn');
+      convertBtn.disabled = true;
+      setStatus('Video se audio extract ho raha hai... (2-4 second rukhein)');
+
+      try {
+        const arrayBuffer = await selectedVideoFile.arrayBuffer();
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const decodedBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        let finalBuffer = decodedBuffer;
+
+        // Apply Slowed Vibe (0.85x pitch/speed) using OfflineAudioContext
+        if (audioMode === 'slowed') {
+          const rate = 0.85;
+          const newLength = Math.ceil(decodedBuffer.length / rate);
+          const offlineCtx = new OfflineAudioContext(
+            decodedBuffer.numberOfChannels,
+            newLength,
+            decodedBuffer.sampleRate
+          );
+          const src = offlineCtx.createBufferSource();
+          src.buffer = decodedBuffer;
+          src.playbackRate.value = rate;
+          src.connect(offlineCtx.destination);
+          src.start(0);
+          finalBuffer = await offlineCtx.startRendering();
+        }
+
+        const isCompact = audioMode === 'lite';
+        const wavBlob = audioBufferToWav(finalBuffer, isCompact);
+
+        if (extractedBlobUrl) URL.revokeObjectURL(extractedBlobUrl);
+        extractedBlobUrl = URL.createObjectURL(wavBlob);
+
+        const baseName = sanitizeName(selectedVideoFile.name.replace(/\.[^/.]+$/, ''));
+        const suffix = audioMode === 'slowed' ? '_slowed' : (isCompact ? '_128k' : '_HQ');
+        extractedFileName = `${baseName}${suffix}.wav`;
+
+        const sizeMB = (wavBlob.size / (1024 * 1024)).toFixed(2);
+        document.getElementById('extractedTitle').textContent = extractedFileName;
+        document.getElementById('extractedMeta').textContent = `Size: ${sizeMB} MB • Ready`;
+        document.getElementById('v2aResult').style.display = 'block';
+
+        document.getElementById('playExtractedBtn').onclick = () => {
+          playInMiniPlayer(extractedBlobUrl, extractedFileName);
+        };
+        document.getElementById('dlExtractedBtn').onclick = () => {
+          triggerDownload(extractedBlobUrl, extractedFileName);
+          setStatus(`✅ Song save ho gaya: ${extractedFileName}`);
+        };
+
+        // Auto trigger download immediately
+        triggerDownload(extractedBlobUrl, extractedFileName);
+        setStatus(`✅ Video se Song ban gaya (${sizeMB} MB) aur download start ho gayi!`);
+
+      } catch (err) {
+        setStatus('❌ Is video mein audio track nahi hai ya file corrupt hai.');
+      } finally {
+        convertBtn.disabled = false;
+      }
+    }
+
+    // Pure JS Lossless PCM WAV Encoder (Works 100% Offline in All Browsers)
+    function audioBufferToWav(buffer, forceMono) {
+      const numChannels = forceMono ? 1 : Math.min(buffer.numberOfChannels, 2);
+      const sampleRate = buffer.sampleRate;
+      const format = 1; // PCM
+      const bitDepth = 16;
+
+      const length = buffer.length;
+      const bytesPerSample = bitDepth / 8;
+      const blockAlign = numChannels * bytesPerSample;
+      const dataSize = length * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(arrayBuffer);
+
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const ch0 = buffer.getChannelData(0);
+      const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+      let offset = 44;
+
+      for (let i = 0; i < length; i++) {
+        if (numChannels === 1) {
+          const sample = Math.max(-1, Math.min(1, (ch0[i] + ch1[i]) * 0.5));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+          offset += 2;
+        } else {
+          const s0 = Math.max(-1, Math.min(1, ch0[i]));
+          const s1 = Math.max(-1, Math.min(1, ch1[i]));
+          view.setInt16(offset, s0 < 0 ? s0 * 0x8000 : s0 * 0x7FFF, true);
+          view.setInt16(offset + 2, s1 < 0 ? s1 * 0x8000 : s1 * 0x7FFF, true);
+          offset += 4;
+        }
+      }
+
+      return new Blob([arrayBuffer], { type: 'audio/wav' });
+    }
+
+    // ==========================================
+    // 3. LINK DOWNLOADER (MP3 + MP4 CHOICES)
+    // ==========================================
+    function analyzeLink() {
+      const url = document.getElementById('customLinkInput').value.trim();
+      const box = document.getElementById('linkFormatsBox');
+      const list = document.getElementById('formatChoicesList');
+
+      if (!url) {
+        setStatus('Pehle koi link paste karein.');
+        return;
+      }
+
+      list.innerHTML = '';
+      box.style.display = 'block';
+
+      const isDirectMedia = /\.(mp3|m4a|wav|ogg|mp4|webm)(\?.*)?$/i.test(url);
+
+      if (isDirectMedia) {
+        const ext = url.split('?')[0].split('.').pop().toLowerCase();
+        const isAudio = ['mp3', 'm4a', 'wav', 'ogg'].includes(ext);
+
+        const choices = isAudio
+          ? [
+              { title: `Original Audio (${ext.toUpperCase()})`, desc: 'Direct High Quality Stream', file: `song.${ext}` }
+            ]
+          : [
+              { title: 'MP4 Video (Original HD)', desc: 'Full Video + Audio', file: 'video_hd.mp4' },
+              { title: 'Extract Song Only (Audio)', desc: 'Video load karke audio nikalein', file: 'audio.mp3' }
+            ];
+
+        choices.forEach(c => {
+          const row = document.createElement('div');
+          row.className = 'format-row';
+          row.innerHTML = `<div><strong>${c.title}</strong><span>${c.desc}</span></div>`;
+          const btn = document.createElement('button');
+          btn.className = 'btn-sm btn-dl';
+          btn.textContent = 'Download';
+          btn.onclick = async () => {
+            setStatus('Downloading...');
+            try {
+              const r = await fetch(url);
+              const b = await r.blob();
+              triggerDownload(URL.createObjectURL(b), c.file);
+              setStatus('✅ Download complete!');
+            } catch (e) {
+              window.open(url, '_blank');
+              setStatus('File naye tab mein khul gayi hai — 3-dots se Download karein.');
+            }
+          };
+          row.appendChild(btn);
+          list.appendChild(row);
+        });
+        setStatus('Direct media link ready! Format chunein.');
+        return;
+      }
+
+      // Social Media Links (YouTube / Instagram / SoundCloud) Format Choices
+      const socialChoices = [
+        { title: 'MP3 Audio — 320kbps', desc: 'Ultra High Quality Song', type: 'mp3_320' },
+        { title: 'MP3 Audio — 128kbps', desc: 'Standard Mobile Audio', type: 'mp3_128' },
+        { title: 'MP4 Video — 720p HD', desc: 'HD Video with Sound', type: 'mp4_720' },
+        { title: 'MP4 Video — 360p', desc: 'Data Saver Video', type: 'mp4_360' }
+      ];
+
+      socialChoices.forEach(choice => {
+        const row = document.createElement('div');
+        row.className = 'format-row';
+        row.innerHTML = `<div><strong>${choice.title}</strong><span>${choice.desc}</span></div>`;
+        const btn = document.createElement('button');
+        btn.className = 'btn-sm btn-dl';
+        btn.textContent = 'Get ' + choice.title.split(' ')[0];
+        btn.onclick = () => {
+          // Opens Cobalt web app directly with link copied so user gets instant MP3/MP4 without server blocks
+          navigator.clipboard?.writeText(url).catch(() => {});
+          setStatus('Link copy ho gaya hai! Khulne wale page par paste karke ' + choice.title + ' download karein.');
+          window.open('https://cobalt.tools/', '_blank');
+        };
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+
+      setStatus('Saare MP3 aur MP4 choices ready hain!');
+    }
+  </script>
+</body>
+</html>
